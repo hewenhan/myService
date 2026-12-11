@@ -1,6 +1,7 @@
 var reqHttp = require("request_http");
 var __config = require("../config/config");
 var redis = require('redis-pool-fns')(__config.redis);
+var retryDelay = 5 * 60 * 1000;
 
 var saveJsApiTicket = function (jsApiTicket) {
 	redis.set(`jsApiTicket_${__config.wechat.appId}`, jsApiTicket);
@@ -8,6 +9,10 @@ var saveJsApiTicket = function (jsApiTicket) {
 
 var saveAccessToken = function (accessToken) {
 	redis.set(`accessToken_${__config.wechat.appId}`, accessToken);
+};
+
+var scheduleRetry = function () {
+	setTimeout(getAccessToken, retryDelay);
 };
 
 var getJsApiTicket = function (accessToken) {
@@ -22,6 +27,11 @@ var getJsApiTicket = function (accessToken) {
 	reqHttp(options, function (err, jsApiTicketObj) {
 		if (err) {
 			console.log(`${new Date()}: GET JSAPI_TICKET ERROR`);
+			return;
+		}
+
+		if (jsApiTicketObj == null || jsApiTicketObj.ticket == null) {
+			console.log(`${new Date()}: GET JSAPI_TICKET INVALID RESPONSE`);
 			return;
 		}
 
@@ -43,6 +53,17 @@ var getAccessToken = function () {
 	reqHttp(options, function (err, accessTokenObj) {
 		if (err) {
 			console.log(`${new Date()}: GET ACCESS_TOKEN ERROR`);
+			scheduleRetry();
+			return;
+		}
+
+		if (
+			accessTokenObj == null ||
+			accessTokenObj.access_token == null ||
+			accessTokenObj.expires_in == null
+		) {
+			console.log(`${new Date()}: GET ACCESS_TOKEN INVALID RESPONSE`);
+			scheduleRetry();
 			return;
 		}
 

@@ -28,7 +28,7 @@
     "jssha": "^2.2.0",
     "md5": "^2.1.0",
     "morgan": "^1.9.1",
-    "mysql-pool-crud": "^1.2.8",
+    "mysql-pool-crud": "^1.2.9",
     "node-cache": "^5.1.0",
     "node-file-cache": "^1.0.2",
     "node-sass-middleware": "^0.11.0",
